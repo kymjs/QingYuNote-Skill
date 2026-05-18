@@ -1,0 +1,242 @@
+openapi: 3.0.3
+info:
+  title: Note Agent Local API
+  version: 1.0.0
+  description: >-
+    Fixed local API at http://127.0.0.1:49152. Bearer token required (user-provided).
+servers:
+  - url: http://127.0.0.1:49152
+    description: Desktop note client local Agent API (port 49152)
+paths:
+  /v1/health:
+    get:
+      summary: Health check
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, version]
+                properties:
+                  ok: { type: boolean }
+                  version: { type: string }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /v1/notes:
+    get:
+      summary: List readable active notes (no content field)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notes]
+                properties:
+                  notes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NoteListItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      summary: Create note
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteWriteBody'
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteWithSyncResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotPermitted'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /v1/notes/{id}:
+    get:
+      summary: Get note by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NoteId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    patch:
+      summary: Update note (partial; tags replaces entire array when sent)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NoteId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteWriteBody'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteWithSyncResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotPermitted'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      summary: Move note to recycle bin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NoteId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteWithSyncResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotPermitted'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    NoteId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        description: Note id from list or get response (UUID string)
+  schemas:
+    NoteListItem:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        user_created_time: { type: integer, format: int64, description: Unix ms }
+        user_updated_time: { type: integer, format: int64, description: Unix ms }
+    Note:
+      allOf:
+        - $ref: '#/components/schemas/NoteListItem'
+        - type: object
+          properties:
+            content: { type: string, description: Markdown body }
+    NoteWriteBody:
+      type: object
+      properties:
+        title: { type: string }
+        content: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+    SyncResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+    NoteWithSyncResponse:
+      type: object
+      required: [note, sync]
+      properties:
+        note:
+          $ref: '#/components/schemas/Note'
+        sync:
+          $ref: '#/components/schemas/SyncResult'
+    DeleteWithSyncResponse:
+      type: object
+      required: [ok, message, sync]
+      properties:
+        ok: { type: boolean }
+        message: { type: string }
+        sync:
+          $ref: '#/components/schemas/SyncResult'
+    ErrorBody:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }
+  responses:
+    Unauthorized:
+      description: Invalid or missing bearer token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    BadRequest:
+      description: Invalid JSON body
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    NotPermitted:
+      description: Operation not permitted
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    NotFound:
+      description: Note not found or not readable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    ServiceUnavailable:
+      description: Local API disabled
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
