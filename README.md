@@ -1,4 +1,6 @@
-# 轻羽云笔记 Agent Skill
+[![轻羽云笔记]()](https://note.kymjs.com)   
+
+# [轻羽云笔记](https://note.kymjs.com) Agent Skill
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
