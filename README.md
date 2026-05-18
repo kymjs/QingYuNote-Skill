@@ -1,4 +1,5 @@
-[![轻羽云笔记]()](https://note.kymjs.com)   
+
+<a><img src="https://github.com/kymjs/QingYuNote-Skill/blob/main/icon.png?raw=true" width="240px" height="240px" alt="轻羽云笔记"/></a>   
 
 # [轻羽云笔记](https://note.kymjs.com) Agent Skill
 
